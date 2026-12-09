@@ -460,6 +460,11 @@ $namaAdmin = $_SESSION['nama_lengkap'] ?? 'Administrator';
         <i class="bi bi-file-earmark-bar-graph"></i><span>Laporan</span>
     </a>
 
+    <a href="backup_restore.php" class="menu-link">
+        <i class="bi bi-database"></i>
+        <span>Backup & Restore</span>
+    </a>
+
     <a href="log.php" class="menu-link active">
         <i class="bi bi-clock-history"></i><span>Log Aktivitas</span>
     </a>

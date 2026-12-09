@@ -581,6 +581,11 @@ $statistik = $pdo->query("
         <span>Laporan</span>
     </a>
 
+<a href="backup_restore.php" class="menu-link">
+    <i class="bi bi-database"></i>
+    <span>Backup & Restore</span>
+        </a>
+
     <a href="log.php" class="menu-link">
         <i class="bi bi-clock-history"></i>
         <span>Log Aktivitas</span>

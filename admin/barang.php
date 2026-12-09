@@ -3,6 +3,7 @@
 session_start();
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/barang_images.php';
 
 if (!isset($_SESSION['id_user']) || $_SESSION['role'] !== 'admin') {
     header('Location: ../login.php');
@@ -408,21 +409,96 @@ $jumlahKategori = count($kategori);
             color: #94a3b8;
         }
 
-        .table {
-            font-size: 12px;
+        .admin-product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 18px;
         }
 
-        .table thead th {
-            background: #f8fafc;
+        .admin-product-card {
+            min-width: 0;
+            overflow: hidden;
+            background: #fff;
+            border: 1px solid #edf0f5;
+            border-radius: 14px;
+            transition: transform .2s, box-shadow .2s;
+        }
+
+        .admin-product-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 24px rgba(15, 23, 42, .08);
+        }
+
+        .admin-product-image {
+            position: relative;
+            height: 170px;
+            overflow: hidden;
+            background: #f1f5f9;
+        }
+
+        .admin-product-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .admin-stock-badge {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .admin-product-info {
+            padding: 15px;
+        }
+
+        .admin-product-category {
+            margin-bottom: 5px;
+            color: #2563eb;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .admin-product-name {
+            margin-bottom: 8px;
+            color: #1e293b;
+            font-size: 14px;
+            font-weight: 800;
+        }
+
+        .admin-product-meta {
+            display: grid;
+            gap: 5px;
+            padding: 10px 0;
+            border-top: 1px solid #f1f5f9;
             color: #64748b;
-            padding: 14px;
-            border: none;
-            white-space: nowrap;
+            font-size: 11px;
         }
 
-        .table tbody td {
-            padding: 14px;
-            vertical-align: middle;
+        .admin-product-meta strong {
+            color: #334155;
+        }
+
+        .admin-product-actions {
+            display: flex;
+            gap: 7px;
+            padding-top: 11px;
+            border-top: 1px solid #f1f5f9;
+        }
+
+        .admin-product-actions form {
+            margin: 0;
+        }
+
+        .admin-empty-state {
+            grid-column: 1 / -1;
+            padding: 40px 15px;
+            color: #94a3b8;
+            text-align: center;
         }
 
         .form-label {
@@ -528,6 +604,10 @@ $jumlahKategori = count($kategori);
             .content-card {
                 padding: 15px;
             }
+
+            .admin-product-grid {
+                grid-template-columns: 1fr;
+            }
         }
     </style>
 </head>
@@ -582,6 +662,11 @@ $jumlahKategori = count($kategori);
     <a href="laporan.php" class="menu-link">
         <i class="bi bi-file-earmark-bar-graph"></i>
         <span>Laporan</span>
+    </a>
+
+    <a href="backup_restore.php" class="menu-link">
+        <i class="bi bi-database"></i>
+        <span>Backup & Restore</span>
     </a>
 
     <a href="log.php" class="menu-link">
@@ -773,142 +858,111 @@ $jumlahKategori = count($kategori);
             </div>
         <?php endif; ?>
 
-        <div class="table-responsive">
+        <div class="admin-product-grid">
 
-            <table class="table table-hover align-middle">
+            <?php if (!$barang): ?>
+                <div class="admin-empty-state">
+                    <i class="bi bi-search fs-3 d-block mb-2"></i>
+                    <?php if ($keyword !== ''): ?>
+                        Barang dengan nama atau barcode tersebut tidak ditemukan.
+                    <?php else: ?>
+                        Belum ada data barang.
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
 
-                <thead>
-                    <tr>
-                        <th>No</th>
-                        <th>Kode</th>
-                        <th>Nama Barang</th>
-                        <th>Kategori</th>
-                        <th>Stok</th>
-                        <th>Kondisi</th>
-                        <th>Barcode Dasar</th>
-                        <th>Aksi</th>
-                    </tr>
-                </thead>
+            <?php foreach ($barang as $b): ?>
+                <article class="admin-product-card">
+                    <div class="admin-product-image">
+                        <img
+                            src="../assets/img/barang/<?= e(gambarBarang($b['nama_barang'])) ?>"
+                            alt="Ilustrasi <?= e($b['nama_barang']) ?>"
+                            loading="lazy"
+                            decoding="async"
+                        >
 
-                <tbody>
+                        <?php if ((int)$b['stok'] > 0): ?>
+                            <span class="admin-stock-badge bg-success-subtle text-success-emphasis">
+                                <?= (int)$b['stok'] ?> unit tersedia
+                            </span>
+                        <?php else: ?>
+                            <span class="admin-stock-badge bg-danger-subtle text-danger-emphasis">
+                                Stok habis
+                            </span>
+                        <?php endif; ?>
+                    </div>
 
-                <?php if (!$barang): ?>
-                    <tr>
-                        <td colspan="8" class="text-center text-muted py-4">
-                            <i class="bi bi-search fs-3 d-block mb-2"></i>
-
-                            <?php if ($keyword !== ''): ?>
-                                Barang dengan nama atau barcode tersebut tidak ditemukan.
-                            <?php else: ?>
-                                Belum ada data barang.
-                            <?php endif; ?>
-                        </td>
-                    </tr>
-                <?php endif; ?>
-
-                <?php foreach ($barang as $i => $b): ?>
-
-                    <tr>
-                        <td><?= $i + 1 ?></td>
-
-                        <td>
-                            <strong><?= e($b['kode_barang']) ?></strong>
-                        </td>
-
-                        <td><?= e($b['nama_barang']) ?></td>
-
-                        <td>
+                    <div class="admin-product-info">
+                        <div class="admin-product-category">
                             <?= e($b['nama_kategori'] ?? '-') ?>
-                        </td>
+                        </div>
+                        <div class="admin-product-name"><?= e($b['nama_barang']) ?></div>
 
-                        <td>
-                            <?php if ((int)$b['stok'] > 0): ?>
-                                <span class="badge bg-success">
-                                    <?= (int)$b['stok'] ?> unit
-                                </span>
-                            <?php else: ?>
-                                <span class="badge bg-danger">
-                                    Habis
-                                </span>
-                            <?php endif; ?>
-                        </td>
+                        <div class="admin-product-meta">
+                            <span>Kode: <strong><?= e($b['kode_barang']) ?></strong></span>
+                            <span>Kondisi: <strong><?= e(ucfirst($b['kondisi'])) ?></strong></span>
+                            <span>Barcode: <strong><?= e($b['barcode'] ?: $b['kode_barang']) ?></strong></span>
+                        </div>
 
-                        <td><?= e($b['kondisi']) ?></td>
+                        <div class="admin-product-actions">
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-primary"
+                                title="Lihat Barcode"
+                                aria-label="Lihat barcode <?= e($b['nama_barang']) ?>"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modalBarcode"
+                                data-kode="<?= e($b['barcode'] ?: $b['kode_barang']) ?>"
+                                data-nama="<?= e($b['nama_barang']) ?>"
+                                data-stok="<?= (int)$b['stok'] ?>"
+                            >
+                                <i class="bi bi-upc-scan"></i>
+                            </button>
 
-                        <td>
-                            <?= e($b['barcode'] ?: $b['kode_barang']) ?>
-                        </td>
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-warning"
+                                title="Edit Barang"
+                                aria-label="Edit <?= e($b['nama_barang']) ?>"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modalEdit"
+                                data-id="<?= (int)$b['id_barang'] ?>"
+                                data-kategori="<?= (int)$b['id_kategori'] ?>"
+                                data-kode="<?= e($b['kode_barang']) ?>"
+                                data-nama="<?= e($b['nama_barang']) ?>"
+                                data-stok="<?= (int)$b['stok'] ?>"
+                                data-kondisi="<?= e($b['kondisi']) ?>"
+                                data-keterangan="<?= e($b['keterangan']) ?>"
+                                data-barcode="<?= e($b['barcode']) ?>"
+                            >
+                                <i class="bi bi-pencil"></i>
+                            </button>
 
-                        <td>
-                            <div class="d-flex gap-1">
-
+                            <form method="POST" onsubmit="return confirm('Yakin ingin menghapus barang ini?')">
+                                <input
+                                    type="hidden"
+                                    name="csrf_token"
+                                    value="<?= e($_SESSION['csrf_token']) ?>"
+                                >
+                                <input type="hidden" name="aksi" value="hapus">
+                                <input
+                                    type="hidden"
+                                    name="id_barang"
+                                    value="<?= (int)$b['id_barang'] ?>"
+                                >
                                 <button
-                                    type="button"
-                                    class="btn btn-sm btn-primary"
-                                    title="Lihat Barcode"
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#modalBarcode"
-                                    data-kode="<?= e($b['barcode'] ?: $b['kode_barang']) ?>"
-                                    data-nama="<?= e($b['nama_barang']) ?>"
-                                    data-stok="<?= (int)$b['stok'] ?>"
+                                    class="btn btn-sm btn-danger"
+                                    type="submit"
+                                    title="Hapus Barang"
+                                    aria-label="Hapus <?= e($b['nama_barang']) ?>"
                                 >
-                                    <i class="bi bi-upc-scan"></i>
+                                    <i class="bi bi-trash"></i>
                                 </button>
-
-                                <button
-                                    type="button"
-                                    class="btn btn-sm btn-warning"
-                                    title="Edit Barang"
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#modalEdit"
-                                    data-id="<?= (int)$b['id_barang'] ?>"
-                                    data-kategori="<?= (int)$b['id_kategori'] ?>"
-                                    data-kode="<?= e($b['kode_barang']) ?>"
-                                    data-nama="<?= e($b['nama_barang']) ?>"
-                                    data-stok="<?= (int)$b['stok'] ?>"
-                                    data-kondisi="<?= e($b['kondisi']) ?>"
-                                    data-keterangan="<?= e($b['keterangan']) ?>"
-                                    data-barcode="<?= e($b['barcode']) ?>"
-                                >
-                                    <i class="bi bi-pencil"></i>
-                                </button>
-
-                                <form
-                                    method="POST"
-                                    onsubmit="return confirm('Yakin ingin menghapus barang ini?')"
-                                >
-                                    <input
-                                        type="hidden"
-                                        name="csrf_token"
-                                        value="<?= e($_SESSION['csrf_token']) ?>"
-                                    >
-
-                                    <input type="hidden" name="aksi" value="hapus">
-
-                                    <input
-                                        type="hidden"
-                                        name="id_barang"
-                                        value="<?= (int)$b['id_barang'] ?>"
-                                    >
-
-                                    <button
-                                        class="btn btn-sm btn-danger"
-                                        type="submit"
-                                        title="Hapus Barang"
-                                    >
-                                        <i class="bi bi-trash"></i>
-                                    </button>
-                                </form>
-
-                            </div>
-                        </td>
-                    </tr>
-
-                <?php endforeach; ?>
-
-                </tbody>
-
-            </table>
+                            </form>
+                        </div>
+                    </div>
+                </article>
+            <?php endforeach; ?>
 
         </div>
     </div>
